@@ -26,6 +26,13 @@ func (b *TripBreaker) Fail() {
 }
 
 func (b *TripBreaker) Success() {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	// A successful tap ACK clears the consecutive-failure streak and
+	// closes a tripped breaker. Without this, failures linger across
+	// shifts and a single later timeout falsely trips the breaker.
+	b.failures = 0
+	b.open = false
 }
 
 func (b *TripBreaker) Open() bool {
